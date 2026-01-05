@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KickSpot - Low-Code (Core + Profil/XP)</title>
+
+  <!-- Leaflet (kostenlos, OpenStreetMap) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <style>
+    :root{
+      --bg:#0f1412;
+      --card:rgba(21,36,28,.72);
+
+      --mint:#9fd9b9;
+      --mint2:#6fd3a0;
+      --text:#f4f7f5;
+      --muted:#cbd6d0;
+
+      --line:rgba(255,255,255,.10);
+      --shadow: 0 12px 34px rgba(0,0,0,.45);
+      --radius:18px;
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:#f2f2f2;
+      color:#111;
+    }
+
+    /* Device-Rahmen (dunkel/schwarz, klarer Kontrast) */
+    .device-wrap{
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      padding:24px 12px;
+    }
+    .device{
+      width: 430px;
+      max-width: 94vw;
+      background:#0b0b0b;
+      border-radius: 36px;
+      padding: 14px;
+      box-shadow: 0 22px 70px rgba(0,0,0,.35);
+      border: 1px solid rgba(255,255,255,.10);
+      position:relative;
+    }
+    .device::before{
+      content:"";
+      position:absolute;
+      top:10px; left:50%;
+      transform:translateX(-50%);
+      width: 140px;
+      height: 22px;
+      border-radius: 0 0 16px 16px;
+      background: rgba(255,255,255,.08);
+    }
+
+    /* App container */
+    .app{
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 26px;
+      overflow:hidden;
+      box-shadow: var(--shadow);
+      background: linear-gradient(180deg, rgba(159,217,185,.10), transparent 40%), var(--bg);
+      min-height: 790px;
+      position: relative;
+      color:var(--text);
+    }
+
+    .topbar{
+      height: 64px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(0,0,0,.60);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar-left{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:950;
+    }
+
+    .avatar{
+      width:34px;height:34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, var(--mint), var(--mint2));
+      display:grid;
+      place-items:center;
+      font-weight:950;
+      color:#06110b;
+      letter-spacing:.2px;
+      cursor:pointer;
+      user-select:none;
+    }
+
+    .icon-btn{
+      width:38px;height:38px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(21,36,28,.55);
+      color:var(--text);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+    }
+
+    .club{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(21,36,28,.55);
+      cursor:pointer;
+      user-select:none;
+      font-weight:900;
+    }
+    .club small{ color: var(--muted); font-weight:700; }
+
+    .content{ padding: 12px 14px 84px; }
+
+    .chips{
+      display:flex;
+      gap:8px;
+      overflow:auto;
+      padding-bottom: 8px;
+    }
+    .chip{
+      white-space:nowrap;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(27,45,36,.55);
+      color: var(--muted);
+      font-weight:900;
+      cursor:pointer;
+    }
+    .chip.active{
+      background: rgba(159,217,185,.18);
+      color: var(--text);
+      border-color: rgba(159,217,185,.38);
+    }
+
+    .section{
+      margin-top: 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--card);
+      overflow:hidden;
+    }
+    .section-header{
+      padding: 10px 12px;
+      background: rgba(0,0,0,.18);
+      border-bottom: 1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:10px;
+    }
+    .section-header .title{ font-weight:950; letter-spacing:.2px; }
+    .sub{ color: var(--muted); font-size: 12px; font-weight:750; }
+
+    .match{
+      display:grid;
+      grid-template-columns: 1fr 72px 52px;
+      gap:10px;
+      align-items:center;
+      padding: 12px;
+      border-top: 1px solid var(--line);
+      cursor:pointer;
+    }
+    .match:first-of-type{ border-top:none; }
+    .match:hover{ background: rgba(159,217,185,.06); }
+
+    .teams{ font-weight:900; line-height: 1.25; }
+    .time{
+      text-align:center;
+      font-weight:950;
+      color: var(--text);
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .fav{
+      width:44px;height:44px;
+      border-radius: 999px;
+      display:grid;
+      place-items:center;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      font-size: 18px;
+      user-select:none;
+    }
+    .fav.on{
+      border-color: rgba(159,217,185,.45);
+      background: rgba(159,217,185,.14);
+      color: var(--mint);
+    }
+
+    .news-btn{
+      margin: 12px auto 10px;
+      display:block;
+      width: 120px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(159,217,185,.14);
+      color: var(--text);
+      font-weight:950;
+      cursor:pointer;
+      letter-spacing:.3px;
+    }
+
+    .news-card{
+      display:grid;
+      grid-template-columns: 64px 1fr;
+      gap:10px;
+      align-items:center;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+    }
+    .thumb{
+      width:64px;height:44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.14);
+      overflow:hidden;
+      background: rgba(0,0,0,.18);
+      display:grid;
+      place-items:center;
+      font-weight:950;
+      color:#0b120e;
+      letter-spacing:.3px;
+    }
+    .news-text{
+      font-size: 12.8px;
+      color: var(--text);
+      line-height: 1.25;
+      font-weight: 800;
+    }
+    .news-text span{ color: var(--muted); font-weight:700; }
+
+    /* MAP */
+    #leafletMap{
+      height: 330px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      overflow:hidden;
+    }
+
+    .sheet{
+      position:relative;
+      margin-top:10px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(10,14,12,.75);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 40px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    .sheet.hidden{ display:none; }
+    .sheet .grab{
+      height: 18px;
+      display:grid;
+      place-items:center;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .sheet .grab span{
+      width: 44px; height: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.18);
+    }
+    .sheet .body{
+      padding: 10px 12px 12px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:12px;
+    }
+    .sheet .name{ font-weight:950; line-height:1.2; }
+    .sheet .meta{ margin-top:4px; color: var(--muted); font-size:12px; font-weight:750; }
+    .sheet .btn{
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(159,217,185,.38);
+      background: rgba(159,217,185,.14);
+      color: var(--text);
+      font-weight:950;
+      cursor:pointer;
+      white-space:nowrap;
+    }
+
+    .detail-card{
+      margin-top: 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--card);
+      padding: 12px;
+    }
+    .detail-title{ font-weight:950; font-size: 18px; letter-spacing:.2px; }
+
+    .detail-grid{
+      margin-top: 10px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .info{
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      padding: 10px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.25;
+      font-weight:700;
+    }
+    .info b{ color: var(--text); font-weight:900; }
+
+    .route-btn{
+      margin-top:12px;
+      display:block;
+      text-align:center;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid rgba(159,217,185,.45);
+      background:rgba(159,217,185,.18);
+      color:var(--text);
+      font-weight:950;
+      text-decoration:none;
+    }
+
+    .back-btn{
+      margin-top:10px;
+      width:100%;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(0,0,0,.18);
+      color:var(--text);
+      font-weight:950;
+      cursor:pointer;
+    }
+
+    .view{ display:none; }
+    .view.active{ display:block; }
+
+    .back{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      font-weight:950;
+      cursor:pointer;
+    }
+
+    /* Bottom navigation */
+    .nav{
+      position:absolute;
+      left:0; right:0; bottom:0;
+      height: 70px;
+      background: rgba(0,0,0,.66);
+      border-top: 1px solid var(--line);
+      display:flex;
+      justify-content: space-around;
+      align-items:center;
+      padding: 8px 10px;
+      gap:10px;
+      backdrop-filter: blur(10px);
+      z-index: 5;
+    }
+    .nav button{
+      flex:1;
+      height: 48px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(21,36,28,.48);
+      color: var(--muted);
+      font-weight:950;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      cursor:pointer;
+    }
+    .nav button.active{
+      background: rgba(159,217,185,.18);
+      color: var(--text);
+      border-color: rgba(159,217,185,.36);
+    }
+    .nav svg{ width:20px;height:20px; fill: currentColor; }
+
+    /* Leaflet Attribution */
+    .leaflet-control-attribution{
+      background: rgba(0,0,0,.45) !important;
+      color: rgba(255,255,255,.65) !important;
+      border-radius: 10px !important;
+      padding: 4px 8px !important;
+    }
+
+    /* Profil/XP */
+    .profile-head{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      padding:12px;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.14);
+    }
+    .profile-avatar{
+      width:56px;height:56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg,var(--mint),var(--mint2));
+      display:grid;
+      place-items:center;
+      color:#06110b;
+      font-weight:950;
+      font-size:18px;
+    }
+    .profile-name{ font-weight:950; font-size:16px; }
+    .profile-meta{ margin-top:2px; color:var(--muted); font-size:12px; font-weight:750; }
+
+    .icon-row{
+      display:flex;
+      gap:10px;
+      margin-top:8px;
+      align-items:center;
+      color: var(--muted);
+      font-weight:800;
+      font-size:12px;
+    }
+    .mini-ic{
+      width:18px;height:18px;
+      fill: var(--mint);
+      flex:0 0 auto;
+    }
+
+    .progress{
+      margin-top:10px;
+      height:10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.10);
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .progress > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg,var(--mint),var(--mint2));
+    }
+
+    .badge-grid{
+      margin-top:10px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .badge{
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      padding: 10px;
+    }
+    .badge b{ color:var(--text); }
+    .badge .sub{ display:block; margin-top:4px; }
+  </style>
+</head>
+
+<body>
+  <div class="device-wrap">
+    <div class="device">
+      <div class="app" id="app">
+        <div class="topbar">
+          <div class="topbar-left">
+            <!-- Avatar jetzt passend zu Christian M. -->
+            <div class="avatar" id="avatarBtn" title="Profil">CM</div>
+            <div id="screenTitle">Home</div>
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center;">
+            <button class="icon-btn" id="btnSearch" title="Suche">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M10 2a8 8 0 105.293 14.293l4.707 4.707 1.414-1.414-4.707-4.707A8 8 0 0010 2zm0 2a6 6 0 110 12A6 6 0 0110 4z"/>
+              </svg>
+            </button>
+            <!-- FCB = FC Barcelona -->
+            <div class="club" id="clubBtn" title="Lieblingsverein auswählen">
+              FCB
+              <svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:currentColor;opacity:.9;">
+                <path d="M7 10l5 5 5-5H7z"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="content">
+          <!-- HOME -->
+          <section class="view active" id="viewHome">
+            <div class="chips" id="chips">
+              <div class="chip active" data-filter="day" data-value="Heute">Heute</div>
+              <div class="chip" data-filter="day" data-value="Morgen">Morgen</div>
+              <div class="chip" data-filter="day" data-value="Fr.">Fr.</div>
+              <div class="chip" data-filter="day" data-value="Sa.">Sa.</div>
+              <div class="chip" data-filter="day" data-value="So.">So.</div>
+              <div class="chip" data-filter="fav" data-value="fav">Favoriten</div>
+            </div>
+
+            <div class="section">
+              <div class="section-header">
+                <div>
+                  <div class="title">UEFA Champions League</div>
+                  <div class="sub" id="subDay">Ligaphase · Heute</div>
+                </div>
+                <div class="sub">Tippe ein Spiel an</div>
+              </div>
+
+              <div id="matchList"></div>
+
+              <button class="news-btn" type="button">NEWS</button>
+              <div id="newsList"></div>
+            </div>
+          </section>
+
+          <!-- MAP -->
+          <section class="view" id="viewMap">
+            <button class="back" id="btnBackToHome">Zurück</button>
+            <div class="sub" style="margin-top:8px;" id="mapHint">Bars, die das ausgewählte Spiel zeigen</div>
+
+            <div style="margin-top:10px;">
+              <div id="leafletMap"></div>
+
+              <div class="sheet hidden" id="sheet">
+                <div class="grab"><span></span></div>
+                <div class="body">
+                  <div>
+                    <div class="name" id="sheetName">Bar</div>
+                    <div class="meta" id="sheetMeta">Meta</div>
+                  </div>
+                  <button class="btn" id="sheetBtn">Details</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="section" style="margin-top:12px;">
+              <div class="section-header">
+                <div>
+                  <div class="title">Bars in der Nähe</div>
+                  <div class="sub" id="barCount">0 Treffer</div>
+                </div>
+                <div class="sub">Tippe für Infos</div>
+              </div>
+              <div id="barList"></div>
+            </div>
+          </section>
+
+          <!-- DETAIL -->
+          <section class="view" id="viewDetail">
+            <button class="back" id="btnBackToMap">Zum Spiel zurück</button>
+            <div class="detail-card" id="detailCard"></div>
+          </section>
+
+          <!-- PROFILE -->
+          <section class="view" id="viewProfile">
+            <button class="back" id="btnBackProfile">Zurück</button>
+
+            <div class="section">
+              <div class="profile-head">
+                <div class="profile-avatar">CM</div>
+                <div>
+                  <div class="profile-name">Christian M.</div>
+                  <div class="profile-meta">KickSpot Profil · Wiesbaden</div>
+                  <div class="profile-meta" id="levelLine">Level 12 · 280 XP bis Level 13</div>
+
+                  <div class="icon-row">
+                    <svg class="mini-ic" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.6 4.1L18 21l-6-4-6 4 1.6-7.9L2 9h7z"/></svg>
+                    <span id="favClubLine">Lieblingsverein: FC Barcelona</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="padding:12px;">
+                <div style="display:flex;justify-content:space-between;gap:10px;">
+                  <div>
+                    <div style="font-weight:950;display:flex;gap:8px;align-items:center;">
+                      <svg class="mini-ic" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 5v5l4 2-1 1-4-2V7h1z"/></svg>
+                      XP Fortschritt
+                    </div>
+                    <div class="sub">Sammle XP durch Bar- und Spielbesuche</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-weight:950;" id="xpLine">920 / 1200 XP</div>
+                    <div class="sub">bis nächstes Level</div>
+                  </div>
+                </div>
+
+                <div class="progress" aria-label="XP Fortschritt">
+                  <div id="xpBar"></div>
+                </div>
+
+                <div style="margin-top:12px;font-weight:950;display:flex;gap:8px;align-items:center;">
+                  <svg class="mini-ic" viewBox="0 0 24 24"><path d="M7 2h10v3h3v6c0 3.3-2.7 6-6 6h-4c-3.3 0-6-2.7-6-6V5h3V2zm2 3h6V4H9v1zm-3 2v4c0 2.2 1.8 4 4 4h4c2.2 0 4-1.8 4-4V7H6z"/></svg>
+                  Abzeichen
+                </div>
+                <div class="sub">Gamification, ohne Paywall</div>
+
+                <div class="badge-grid">
+                  <div class="badge">
+                    <b>Pub Explorer</b>
+                    <span class="sub">5 Sportsbars besucht</span>
+                  </div>
+                  <div class="badge">
+                    <b>Match Night</b>
+                    <span class="sub">3 Spiele live geschaut</span>
+                  </div>
+                  <div class="badge">
+                    <b>Stadion Vibes</b>
+                    <span class="sub">1 Stadionbesuch geplant</span>
+                  </div>
+                  <div class="badge">
+                    <b>Team Player</b>
+                    <span class="sub">2 Freunde eingeladen</span>
+                  </div>
+                </div>
+
+                <div class="detail-grid" style="margin-top:12px;">
+                  <div class="info"><b>Account</b><br>Free</div>
+                  <div class="info"><b>Letzte Aktivität</b><br>Bar-Besuch (Demo)</div>
+                  <div class="info"><b>Stadt</b><br>Wiesbaden</div>
+                  <div class="info"><b>Hinweis</b><br>Demo-Profil</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Bottom Nav -->
+        <nav class="nav">
+          <button id="navHome" class="active" type="button" title="Home">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 8h-3v10h-5v-6H11v6H6V11H3l9-8z"/></svg>
+            Home
+          </button>
+          <button id="navMap" type="button" title="Map">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z"/></svg>
+            Map
+          </button>
+          <button id="navField" type="button" title="Bolzplatz (Platzhalter)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm0 2v10h16V7H4zm7 0h2v10h-2V7zM6 9h2v6H6V9zm12 0h-2v6h2V9z"/></svg>
+            Field
+          </button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    const matches = [
+      { id:"m1", home:"Chelsea", away:"FC Barcelona", time:"21:00" },
+      { id:"m2", home:"Real Madrid", away:"FC Bayern", time:"21:00" },
+      { id:"m3", home:"Dortmund", away:"AC Mailand", time:"21:00" }
+    ];
+
+    const newsByMatch = {
+      m1: [
+        { thumb:"CHE", title:"Chelsea setzt auf hohes Pressing gegen Barcelona.", note:"Kurzinfo" },
+        { thumb:"FCB", title:"Barça reist mit viel Selbstvertrauen nach London.", note:"Kurzinfo" },
+        { thumb:"UCL", title:"Topspiel-Abend: Stimmung in Sportsbars wird voll.", note:"Kurzinfo" }
+      ],
+      m2: [
+        { thumb:"RMA", title:"Real Madrid trifft im Klassiker auf den FC Bayern.", note:"Kurzinfo" },
+        { thumb:"FCB", title:"Bayern will früh Kontrolle im Mittelfeld bekommen.", note:"Kurzinfo" },
+        { thumb:"UCL", title:"Beide Teams erwarten ein enges Spiel bis zum Schluss.", note:"Kurzinfo" }
+      ],
+      m3: [
+        { thumb:"BVB", title:"Dortmund braucht Punkte gegen den AC Mailand.", note:"Kurzinfo" },
+        { thumb:"ACM", title:"Milan setzt auf schnelle Umschaltmomente.", note:"Kurzinfo" },
+        { thumb:"UCL", title:"Fans rechnen mit Chancen auf beiden Seiten.", note:"Kurzinfo" }
+      ]
+    };
+
+    const bars = [
+      { id:"b1", name:"Yours Sports Bar Wiesbaden", rating:4.2, reviews:1321, distMin:3, open:"Offen bis 00:00",
+        address:"Innenstadt, Wiesbaden", lat:50.0826, lng:8.2415, matchIds:["m1","m2","m3"] },
+      { id:"b2", name:"Stadion Eck", rating:4.0, reviews:540, distMin:7, open:"Offen bis 01:00",
+        address:"Wiesbaden-West", lat:50.0788, lng:8.2220, matchIds:["m1","m2"] },
+      { id:"b3", name:"Public Viewing Hub", rating:4.4, reviews:980, distMin:10, open:"Offen bis 23:30",
+        address:"Nähe Bahnhof, Wiesbaden", lat:50.0713, lng:8.2439, matchIds:["m2","m3"] },
+      { id:"b4", name:"Green Corner Bar", rating:3.9, reviews:310, distMin:12, open:"Offen bis 00:30",
+        address:"Biebrich, Wiesbaden", lat:50.0446, lng:8.2430, matchIds:["m1"] }
+    ];
+
+    const FAV_KEY = "kickspot_favs_v4";
+    const loadFavs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || {}; } catch { return {}; } };
+    const saveFavs = (o) => localStorage.setItem(FAV_KEY, JSON.stringify(o));
+    let favs = loadFavs();
+
+    const profileState = { level: 12, xp: 920, nextLevelXp: 1200 };
+
+    let selectedMatchId = "m1";
+    let selectedBarId = "b1";
+    let activeChip = { filter:"day", value:"Heute" };
+
+    const viewHome = document.getElementById("viewHome");
+    const viewMap = document.getElementById("viewMap");
+    const viewDetail = document.getElementById("viewDetail");
+    const viewProfile = document.getElementById("viewProfile");
+    const screenTitle = document.getElementById("screenTitle");
+
+    const matchList = document.getElementById("matchList");
+    const newsList = document.getElementById("newsList");
+    const chips = document.getElementById("chips");
+    const subDay = document.getElementById("subDay");
+
+    const barList = document.getElementById("barList");
+    const barCount = document.getElementById("barCount");
+
+    const sheet = document.getElementById("sheet");
+    const sheetName = document.getElementById("sheetName");
+    const sheetMeta = document.getElementById("sheetMeta");
+    const sheetBtn = document.getElementById("sheetBtn");
+
+    const detailCard = document.getElementById("detailCard");
+
+    document.getElementById("navHome").addEventListener("click", () => show("home"));
+    document.getElementById("navMap").addEventListener("click", () => show("map"));
+    document.getElementById("navField").addEventListener("click", () => alert("Platzhalter: Bolzplatz-Feature folgt im nächsten Schritt."));
+    document.getElementById("btnBackToHome").addEventListener("click", () => show("home"));
+    document.getElementById("btnBackToMap").addEventListener("click", () => show("map"));
+    document.getElementById("btnBackProfile").addEventListener("click", () => show("home"));
+    document.getElementById("avatarBtn").addEventListener("click", () => show("profile"));
+
+    chips.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if(!chip) return;
+
+      chips.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+
+      activeChip = { filter: chip.dataset.filter, value: chip.dataset.value };
+      subDay.textContent = (activeChip.filter === "fav") ? "Favoriten" : ("Ligaphase · " + activeChip.value);
+
+      renderHome();
+    });
+
+    function isFav(matchId){ return !!favs[matchId]; }
+    function toggleFav(matchId){
+      favs[matchId] = !isFav(matchId);
+      saveFavs(favs);
+    }
+
+    function thumbStyle(key){
+      const map = {
+        CHE: { bg:"linear-gradient(135deg,#1b4aa8,#0b1a38)", txt:"CHE" },
+        FCB: { bg:"linear-gradient(135deg,#8b1b2c,#12213f)", txt:"FCB" },
+        RMA: { bg:"linear-gradient(135deg,#f0d27a,#5a4a22)", txt:"RMA" },
+        BVB: { bg:"linear-gradient(135deg,#ffd400,#2a2300)", txt:"BVB" },
+        ACM: { bg:"linear-gradient(135deg,#b11a1a,#1a0b0b)", txt:"ACM" },
+        UCL: { bg:"linear-gradient(135deg,rgba(159,217,185,.9),rgba(111,211,160,.6))", txt:"UCL" }
+      };
+      return map[key] || { bg:"linear-gradient(135deg,rgba(159,217,185,.35),rgba(111,211,160,.12))", txt:key };
+    }
+
+    function getVisibleMatches(){
+      if(activeChip.filter === "fav"){
+        return matches.filter(m => isFav(m.id));
+      }
+      return matches;
+    }
+
+    function barsForSelectedMatch(){
+      return bars.filter(b => b.matchIds.includes(selectedMatchId));
+    }
+
+    function show(which){
+      [viewHome, viewMap, viewDetail, viewProfile].forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+
+      if(which === "home"){
+        viewHome.classList.add("active");
+        document.getElementById("navHome").classList.add("active");
+        screenTitle.textContent = "Home";
+        renderHome();
+      }else if(which === "map"){
+        viewMap.classList.add("active");
+        document.getElementById("navMap").classList.add("active");
+        screenTitle.textContent = "Map";
+        renderMap();
+      }else if(which === "detail"){
+        viewDetail.classList.add("active");
+        document.getElementById("navMap").classList.add("active");
+        screenTitle.textContent = "Bar-Detail";
+        renderDetail();
+      }else if(which === "profile"){
+        viewProfile.classList.add("active");
+        screenTitle.textContent = "Profil";
+        renderProfile();
+      }
+    }
+
+    function renderHome(){
+      const visible = getVisibleMatches();
+      matchList.innerHTML = "";
+
+      visible.forEach(m => {
+        const row = document.createElement("div");
+        row.className = "match";
+        const favOn = isFav(m.id);
+
+        row.innerHTML = `
+          <div class="teams">${m.home}<br>vs<br>${m.away}</div>
+          <div class="time">${m.time}</div>
+          <div class="fav ${favOn ? "on":""}" title="Favorit">${favOn ? "★" : "☆"}</div>
+        `;
+
+        row.addEventListener("click", (e) => {
+          if(e.target && e.target.closest(".fav")) return;
+          selectedMatchId = m.id;
+          renderNews();
+          show("map");
+        });
+
+        row.querySelector(".fav").addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleFav(m.id);
+          renderHome();
+        });
+
+        matchList.appendChild(row);
+      });
+
+      if(activeChip.filter === "fav" && visible.length === 0){
+        const empty = document.createElement("div");
+        empty.style.padding = "14px 12px";
+        empty.style.borderTop = "1px solid rgba(255,255,255,.10)";
+        empty.innerHTML = `<div class="sub">Noch keine Favoriten gesetzt. Markiere Spiele mit dem Stern.</div>`;
+        matchList.appendChild(empty);
+      }
+
+      if(activeChip.filter === "fav" && visible.length > 0 && !visible.some(m => m.id === selectedMatchId)){
+        selectedMatchId = visible[0].id;
+      }
+
+      renderNews();
+    }
+
+    function renderNews(){
+      const items = newsByMatch[selectedMatchId] || [];
+      newsList.innerHTML = "";
+
+      items.slice(0,3).forEach(it => {
+        const t = thumbStyle(it.thumb);
+        const card = document.createElement("div");
+        card.className = "news-card";
+        card.innerHTML = `
+          <div class="thumb" style="background:${t.bg};">${t.txt}</div>
+          <div class="news-text">${it.title} <span>(${it.note})</span></div>
+        `;
+        newsList.appendChild(card);
+      });
+    }
+
+    function openSheet(bar){
+      sheetName.textContent = bar.name;
+      sheetMeta.textContent = `${bar.rating.toFixed(1)} ★ · (${bar.reviews}) · ${bar.distMin} min · ${bar.open}`;
+      sheet.classList.remove("hidden");
+
+      sheetBtn.onclick = () => {
+        selectedBarId = bar.id;
+        show("detail");
+      };
+    }
+
+    // Leaflet Map
+    let map = null;
+    let markersLayer = null;
+
+    // Map-Pins: Marker-Icon (wie in deiner Nav), kein Ball
+    function createMapPinHtml(isSelected){
+      const size = isSelected ? 46 : 40;
+      const ring = isSelected ? "rgba(159,217,185,.95)" : "rgba(159,217,185,.65)";
+      return `
+        <div style="
+          width:${size}px;height:${size}px;border-radius:999px;
+          background:rgba(0,0,0,.65);
+          border:2px solid ${ring};
+          display:grid;place-items:center;
+          box-shadow:0 10px 18px rgba(0,0,0,.45);
+        ">
+          <svg viewBox="0 0 24 24" width="${isSelected?24:22}" height="${isSelected?24:22}" style="fill:rgba(159,217,185,.95)">
+            <path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderMap(){
+      const list = barsForSelectedMatch();
+      barCount.textContent = list.length + " Treffer";
+      sheet.classList.add("hidden");
+
+      barList.innerHTML = "";
+      list.forEach(b => {
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.justifyContent = "space-between";
+        row.style.gap = "12px";
+        row.style.padding = "12px";
+        row.style.borderTop = "1px solid rgba(255,255,255,.10)";
+        row.style.cursor = "pointer";
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:950;">${b.name}</div>
+            <div class="sub">${b.rating.toFixed(1)} ★ · (${b.reviews}) · ${b.distMin} min · ${b.open}</div>
+          </div>
+          <div style="padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.18);font-weight:900;font-size:12px;">Info</div>
+        `;
+        row.addEventListener("click", () => {
+          selectedBarId = b.id;
+          openSheet(b);
+          focusMarker(b.id);
+        });
+        barList.appendChild(row);
+      });
+
+      if(!map){
+        map = L.map("leafletMap", { zoomControl: false });
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap"
+        }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+      }
+
+      markersLayer.clearLayers();
+
+      const center = list[0] ? [list[0].lat, list[0].lng] : [50.0826, 8.2415];
+      map.setView(center, 13);
+
+      list.forEach((b, idx) => {
+        const selected = (b.id === selectedBarId) || (idx === 0 && !selectedBarId);
+        const icon = L.divIcon({
+          className: "",
+          html: createMapPinHtml(selected),
+          iconSize: [selected ? 46 : 40, selected ? 46 : 40],
+          iconAnchor: [ (selected ? 46 : 40) / 2, (selected ? 46 : 40) / 2 ]
+        });
+
+        const marker = L.marker([b.lat, b.lng], { icon }).addTo(markersLayer);
+        marker._kickspotId = b.id;
+
+        marker.on("click", () => {
+          selectedBarId = b.id;
+          openSheet(b);
+          focusMarker(b.id);
+        });
+      });
+
+      if(list[0] && !selectedBarId){
+        selectedBarId = list[0].id;
+        openSheet(list[0]);
+      } else {
+        const current = list.find(x => x.id === selectedBarId);
+        if(current) openSheet(current);
+      }
+    }
+
+    function focusMarker(barId){
+      if(!markersLayer) return;
+
+      markersLayer.eachLayer(layer => {
+        if(!layer || !layer._kickspotId) return;
+        const selected = layer._kickspotId === barId;
+
+        const icon = L.divIcon({
+          className: "",
+          html: createMapPinHtml(selected),
+          iconSize: [selected ? 46 : 40, selected ? 46 : 40],
+          iconAnchor: [ (selected ? 46 : 40) / 2, (selected ? 46 : 40) / 2 ]
+        });
+
+        layer.setIcon(icon);
+        if(selected) map.panTo(layer.getLatLng(), { animate:true });
+      });
+    }
+
+    function renderDetail(){
+      const b = bars.find(x => x.id === selectedBarId) || bars[0];
+
+      detailCard.innerHTML = `
+        <div class="detail-title">${b.name}</div>
+        <div style="margin-top:6px;" class="sub">
+          <span style="color:var(--mint);font-weight:950;">${"★★★★★".slice(0, Math.round(b.rating))}</span>
+          <span class="sub"> ${b.rating.toFixed(1)} · (${b.reviews}) · ${b.distMin} min</span>
+        </div>
+
+        <div style="margin-top:10px;">
+          <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=800&q=60"
+               alt="Sportsbar Innenraum"
+               style="width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.12);" />
+        </div>
+
+        <div class="detail-grid">
+          <div class="info"><b>Eintritt</b><br>20–30 €</div>
+          <div class="info"><b>Geöffnet</b><br>${b.open}</div>
+          <div class="info"><b>Public Viewing</b><br>Verfügbar</div>
+          <div class="info"><b>Adresse</b><br>${b.address}</div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:12px;">
+          <a class="route-btn"
+             href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}"
+             target="_blank"
+             style="flex:1;">
+             Route
+          </a>
+          <button class="route-btn" style="flex:1;background:rgba(159,217,185,.28);">
+             Check-In planen
+          </button>
+        </div>
+
+        <button class="back-btn" type="button" id="btnBackDetail">Zurück zur Karte</button>
+      `;
+
+      document.getElementById("btnBackDetail").addEventListener("click", () => show("map"), { once:true });
+    }
+
+    function renderProfile(){
+      const missing = Math.max(0, profileState.nextLevelXp - profileState.xp);
+      const pct = Math.max(0, Math.min(100, (profileState.xp / profileState.nextLevelXp) * 100));
+
+      document.getElementById("levelLine").textContent =
+        `Level ${profileState.level} · ${missing} XP bis Level ${profileState.level + 1}`;
+
+      document.getElementById("xpLine").textContent =
+        `${profileState.xp} / ${profileState.nextLevelXp} XP`;
+
+      document.getElementById("xpBar").style.width = pct.toFixed(0) + "%";
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
